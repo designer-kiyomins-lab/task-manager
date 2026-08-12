@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>タスク管理</title>
+<style>
+  :root {
+    --bg: #f5f6f8;
+    --card-bg: #ffffff;
+    --text: #1c1e21;
+    --text-muted: #6b7280;
+    --border: #e5e7eb;
+    --accent: #4f46e5;
+    --high: #dc2626;
+    --high-bg: #fee2e2;
+    --mid: #d97706;
+    --mid-bg: #fef3c7;
+    --low: #059669;
+    --low-bg: #d1fae5;
+    --done-bg: #f3f4f6;
+    --overdue: #dc2626;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #17181c;
+      --card-bg: #232428;
+      --text: #e8e8ea;
+      --text-muted: #9ca0a8;
+      --border: #34363c;
+      --accent: #818cf8;
+      --high: #f87171;
+      --high-bg: #3f1d1d;
+      --mid: #fbbf24;
+      --mid-bg: #3f2f0d;
+      --low: #34d399;
+      --low-bg: #0d3325;
+      --done-bg: #2a2b30;
+      --overdue: #f87171;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 24px 16px 80px;
+  }
+  .container { max-width: 720px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0 0 20px; }
+  .card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 20px;
+  }
+  .form-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .form-row.full { flex-direction: column; }
+  label { font-size: 12px; color: var(--text-muted); display: block; margin-bottom: 4px; }
+  input[type="text"], input[type="date"], select {
+    width: 100%;
+    padding: 9px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+  }
+  .col { flex: 1; min-width: 130px; }
+  .col-content { flex: 2; min-width: 200px; }
+  button {
+    cursor: pointer;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    padding: 9px 16px;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: white;
+    width: 100%;
+    font-weight: 600;
+    margin-top: 4px;
+  }
+  .btn-primary:hover { opacity: 0.9; }
+  .filters { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; align-items: center; }
+  .filters select { width: auto; }
+  .filters .spacer { flex: 1; }
+  .sort-label { font-size: 12px; color: var(--text-muted); }
+  ul.tasks { list-style: none; margin: 0; padding: 0; }
+  li.task {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+  }
+  li.task.done { background: var(--done-bg); opacity: 0.7; }
+  .checkbox {
+    width: 20px; height: 20px;
+    flex-shrink: 0;
+    margin-top: 2px;
+    cursor: pointer;
+  }
+  .task-body { flex: 1; min-width: 0; }
+  .task-content { font-size: 15px; font-weight: 500; word-break: break-word; }
+  .task-content.done { text-decoration: line-through; color: var(--text-muted); }
+  .task-meta { display: flex; gap: 8px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
+  .badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 999px;
+  }
+  .badge.high { color: var(--high); background: var(--high-bg); }
+  .badge.mid { color: var(--mid); background: var(--mid-bg); }
+  .badge.low { color: var(--low); background: var(--low-bg); }
+  .due { font-size: 12px; color: var(--text-muted); }
+  .due.overdue { color: var(--overdue); font-weight: 600; }
+  .delete-btn {
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 16px;
+    padding: 4px 8px;
+    flex-shrink: 0;
+  }
+  .delete-btn:hover { color: var(--overdue); }
+  .empty { text-align: center; color: var(--text-muted); padding: 30px 0; font-size: 14px; }
+  .auth-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .auth-bar button {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-weight: 600;
+  }
+  .auth-status { font-size: 12px; color: var(--text-muted); }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>タスク管理</h1>
+
+  <div class="auth-bar">
+    <button id="authBtn">Googleでログイン</button>
+    <span class="auth-status" id="authStatus">未ログイン</span>
+  </div>
+
+  <div class="card">
+    <div class="form-row">
+      <div class="col col-content">
+        <label for="content">内容</label>
+        <input type="text" id="content" placeholder="例: 資料を作成する">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="col">
+        <label for="due">期限（空欄の場合はこの端末のみに保存）</label>
+        <input type="date" id="due">
+      </div>
+      <div class="col">
+        <label for="priority">優先順位</label>
+        <select id="priority">
+          <option value="high">高</option>
+          <option value="mid" selected>中</option>
+          <option value="low">低</option>
+        </select>
+      </div>
+    </div>
+    <button class="btn-primary" id="addBtn">追加</button>
+  </div>
+
+  <div class="filters">
+    <select id="filterStatus">
+      <option value="active">未完了</option>
+      <option value="all">すべて</option>
+      <option value="done">完了済み</option>
+    </select>
+    <select id="filterPriority">
+      <option value="all">優先度: すべて</option>
+      <option value="high">高のみ</option>
+      <option value="mid">中のみ</option>
+      <option value="low">低のみ</option>
+    </select>
+    <div class="spacer"></div>
+    <span class="sort-label">並び順: 優先度→期限</span>
+  </div>
+
+  <ul class="tasks" id="taskList"></ul>
+  <div class="empty" id="emptyMsg" style="display:none;">タスクはありません</div>
+</div>
+
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
